@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Led Store Iluminação | Pedidos Flex</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172238;font:16px system-ui,sans-serif}header{background:#101b30;color:white;border-bottom:3px solid #ffc34d}header .wrap{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:16px}.wrap{max-width:1480px;margin:auto;padding:0 clamp(18px,4vw,56px)}.brand{display:flex;align-items:center;gap:12px;font-weight:800}.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#ffc34d;color:#171e2d;font-size:23px}.brand small{display:block;color:#bcc8db;font-weight:500}.demo{font-size:14px;color:#ffe8af;background:#293246;padding:7px 12px;border-radius:30px}main{padding-block:38px!important}h1{font-size:clamp(30px,4vw,47px);letter-spacing:-.055em;margin:0}p{margin:8px 0;color:#4e5e76}.tools{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:26px 0 18px}.tools label{flex:0 1 420px;font-size:14px;font-weight:700}input{display:block;width:100%;margin-top:6px;border:1px solid #c9d2e0;border-radius:9px;padding:12px;font:inherit;background:#fff;color:inherit}button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;background:#182741;color:#fff}button.secondary{background:#fff;color:#21324c;border:1px solid #c9d2e0}button:hover{filter:brightness(.92)}:focus-visible{outline:3px solid #466bea;outline-offset:3px}.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.lane{background:#e9edf5;border:1px solid #dce3ef;border-radius:14px;padding:13px;min-width:0}.lane h2{font-size:18px;display:flex;align-items:center;gap:9px;margin:4px 2px 14px}.dot{width:10px;height:10px;background:#b67405;border-radius:50%}.lane:nth-child(2) .dot{background:#3a65d7}.lane:nth-child(3) .dot{background:#188357}.count{margin-left:auto;background:#fff;border-radius:20px;padding:3px 9px;font-size:14px}.card{background:#fff;border:1px solid #d9e1ed;border-radius:11px;padding:15px;margin-bottom:10px;box-shadow:0 2px 4px #17223808}.card h3{margin:0;font-size:16px;overflow-wrap:anywhere}.client{margin:4px 0 12px;font-size:14px}.items{list-style:none;padding:0;margin:0 0 14px}.items li{display:flex;gap:9px;align-items:start;border-top:1px solid #edf0f5;padding:9px 0;font-size:15px}.qty{background:#f0f3fa;border-radius:5px;padding:2px 6px;white-space:nowrap;font-weight:750}.items small{display:block;color:#52627a;font-size:13px;margin-top:3px}.card button{width:100%;font-size:14px}.ready{color:#126043;background:#e7f6ef;padding:8px 10px;border-radius:7px;font-size:14px;font-weight:700}.empty{padding:16px;border:1px dashed #aebdd2;border-radius:8px;text-align:center;font-size:14px}.live{min-height:22px;margin-top:12px;font-size:14px}.card-actions{display:grid;gap:7px}@media(max-width:850px){.board{grid-template-columns:1fr}.tools label{flex:1 1 100%}} 
+</style>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">✦</span><div>Led Store<small>Iluminação</small></div></div><span class="demo">Modo demonstração</span></div></header>
+<main class="wrap">
+<h1>Pedidos Flex</h1><p>Acompanhe a separação, a etiquetagem e a entrega dos pedidos.</p>
+<div class="tools"><label for="search">Buscar pedidos<input id="search" type="search" placeholder="Número do pedido, cliente, produto ou SKU"></label><button class="secondary" id="simulate" type="button">Simular novo pedido Flex</button></div>
+<div class="board" id="board"></div>
+<p class="live" id="feedback" role="status"></p>
+<p>Pedidos de exemplo. As alterações ficam neste navegador. Integração com o Mercado Livre pendente.</p>
+</main>
+<script>
+const stages = ['A separar', 'Etiquetar', 'Pronto p/ Entrega'];
+const products = [
+  ['Fita LED 5 m', 'Branco quente · 12 V · FITA-5M-12V-BQ'],
+  ['Perfil de sobrepor 20 × 10', 'Preto · Barra de 2 m · PERF-2010-PT'],
+  ['Fonte chaveada slim', '12 V · 5 A · FONTE-12V-5A'],
+  ['Cortina de LED', 'Branco frio · 127 V · CORT-127V-BF'],
+  ['Spot LED de embutir', 'Branco neutro · 7 W · SPOT-7W-BN']
+];
+const demoOrders = [
+  {id:'200000184051', customer:'Mariana Lopes', stage:0, items:[[0,2],[2,1]]},
+  {id:'200000184052', customer:'Rafael Alves', stage:0, items:[[1,3]]},
+  {id:'200000184053', customer:'Juliana Santos', stage:1, items:[[3,2],[4,4]]},
+  {id:'200000184054', customer:'Bruno Lima', stage:2, items:[[2,2]]}
+];
+const storageKey = 'led-store-flex-v1';
+let orders = demoOrders;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(saved)) orders = saved;
+} catch {}
+const board = document.querySelector('#board');
+const search = document.querySelector('#search');
+const feedback = document.querySelector('#feedback');
+function create(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+function update(message) {
+  try { localStorage.setItem(storageKey, JSON.stringify(orders)); }
+  catch { message += ' O navegador não permitiu salvar as alterações.'; }
+  render();
+  feedback.textContent = message;
+}
+function action(order, step, label, secondary = false) {
+  const button = create('button', secondary ? 'secondary' : '', label);
+  button.type = 'button';
+  button.setAttribute('aria-label', label + ' do pedido ' + order.id);
+  button.onclick = () => {
+    order.stage += step;
+    update('Pedido #' + order.id + ' movido para ' + stages[order.stage] + '.');
+    document.getElementById('order-' + order.id)?.focus();
+  };
+  return button;
+}
+function card(order) {
+  const article = create('article', 'card');
+  article.id = 'order-' + order.id;
+  article.tabIndex = -1;
+  article.append(create('h3', '', '#' + order.id), create('p', 'client', order.customer || 'Cliente não informado'));
+  const list = create('ul', 'items');
+  for (const [productIndex, quantity] of order.items) {
+    const [name, details] = products[productIndex];
+    const entry = create('li');
+    const description = create('div', '', name);
+    description.append(create('small', '', details));
+    entry.append(create('span', 'qty', quantity + ' un.'), description);
+    list.append(entry);
+  }
+  article.append(list);
+  const actions = create('div', 'card-actions');
+  if (order.stage < 2) actions.append(action(order, 1, order.stage === 0 ? 'Concluir separação' : 'Concluir etiquetagem'));
+  else {
+    const shipped = create('button', '', 'Marcar como enviado');
+    shipped.type = 'button';
+    shipped.setAttribute('aria-label', 'Marcar pedido ' + order.id + ' como enviado');
+    shipped.onclick = () => {
+      order.shipped = true;
+      update('Pedido #' + order.id + ' marcado como enviado.');
+      document.getElementById('stage-2').focus();
+    };
+    actions.append(create('div', 'ready', 'Liberado para entrega'), shipped);
+  }
+  if (order.stage > 0) actions.append(action(order, -1, 'Voltar para ' + stages[order.stage - 1], true));
+  article.append(actions);
+  return article;
+}
+function normalize(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function render() {
+  const query = normalize(search.value.trim().replace(/^#/, ''));
+  const visible = orders.filter(order => !order.shipped && normalize([order.id, order.customer, ...order.items.flatMap(([idx]) => products[idx])].join(' ')).includes(query));
+  board.replaceChildren();
+  stages.forEach((stage, index) => {
+    const lane = create('section', 'lane');
+    lane.setAttribute('aria-labelledby', 'stage-' + index);
+    const matching = visible.filter(order => order.stage === index);
+    const title = create('h2');
+    title.id = 'stage-' + index;
+    title.tabIndex = -1;
+    const dot = create('span', 'dot');
+    dot.setAttribute('aria-hidden', 'true');
+    title.append(dot, document.createTextNode(stage), create('span', 'count', matching.length));
+    lane.append(title);
+    if (matching.length) lane.append(...matching.map(card));
+    else lane.append(create('p', 'empty', query ? 'Nenhum resultado nesta etapa.' : 'Nenhum pedido nesta etapa.'));
+    board.append(lane);
+  });
+}
+search.addEventListener('input', render);
+document.querySelector('#simulate').onclick = () => {
+  const id = String(1 + Math.max(...orders.map(order => Number(order.id)), 200000184054));
+  orders = [{id, customer:'Camila Ribeiro', stage:0, items:[[4,3],[0,1]]}, ...orders];
+  search.value = '';
+  update('Novo pedido Flex #' + id + ' recebido em A separar.');
+};
+window.addEventListener('storage', event => {
+  if (event.key !== storageKey || !event.newValue) return;
+  orders = JSON.parse(event.newValue);
+  render();
+});
+render();
+</script>
+</html>
